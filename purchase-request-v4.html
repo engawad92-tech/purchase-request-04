@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Site Purchase Request - KLAD Co.</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --surface-1: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --radius: 8px;
+      --navy: #1A2744;
+      --gold: #B8960C;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f1f5f9; padding: 10px; }
+    .wrap { max-width: 420px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); overflow: hidden; }
+
+    /* HEADER */
+    .hdr { background: var(--navy); padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+    .hdr-icon { background: rgba(184,150,12,.25); border-radius: 8px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; color: var(--gold); font-size: 18px; flex-shrink: 0; }
+    .hdr-text h2 { color: #fff; font-size: 14px; font-weight: 500; margin-bottom: 1px; }
+    .hdr-text p  { color: #8899BB; font-size: 11px; }
+    .hdr-pr { margin-left: auto; background: rgba(184,150,12,.2); border-radius: 6px; padding: 4px 8px; text-align: right; flex-shrink: 0; }
+    .hdr-pr span   { display: block; font-size: 9px; color: var(--gold); font-weight: 500; }
+    .hdr-pr strong { display: block; font-size: 11px; color: #FAF0C0; font-weight: 600; }
+
+    /* BODY */
+    .body { padding: 14px; }
+
+    /* PROFILE ROW */
+    .profile-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface-2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 12px; }
+    .profile-vals { display: flex; flex-direction: column; gap: 2px; }
+    .profile-vals .pv-name    { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    .profile-vals .pv-project { font-size: 11px; color: var(--text-secondary); }
+    .profile-edit { background: none; border: 0.5px solid var(--border-strong); border-radius: 6px; padding: 4px 10px; font-size: 11px; color: var(--text-secondary); cursor: pointer; font-family: inherit; white-space: nowrap; flex-shrink: 0; }
+
+    /* PROFILE MODAL */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 360px; }
+    .modal h3 { font-size: 14px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+    .modal p  { font-size: 11px; color: var(--text-secondary); margin-bottom: 14px; }
+    .m-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .m-field label { font-size: 11px; font-weight: 500; color: var(--text-secondary); }
+    .m-field input { font-size: 13px; padding: 8px 10px; border: 0.5px solid var(--border-strong); border-radius: var(--radius); font-family: inherit; color: var(--text-primary); background: var(--surface-1); }
+    .m-field input:focus { outline: none; border-color: #378ADD; box-shadow: 0 0 0 2px rgba(55,138,221,.12); }
+    .modal-btns { display: flex; gap: 8px; margin-top: 14px; }
+    .m-save { flex: 1; padding: 10px; background: var(--navy); color: #fff; border: none; border-radius: var(--radius); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .m-cancel { padding: 10px 14px; background: none; border: 0.5px solid var(--border-strong); border-radius: var(--radius); font-size: 13px; color: var(--text-secondary); cursor: pointer; font-family: inherit; }
+
+    /* QUICK BAR */
+    .quick-bar { display: flex; gap: 5px; margin-bottom: 10px; flex-wrap: wrap; }
+    .qb-btn { padding: 6px 11px; border-radius: 20px; border: 0.5px solid var(--border-strong); background: var(--surface-1); cursor: pointer; font-size: 11px; font-weight: 500; color: var(--text-secondary); white-space: nowrap; font-family: inherit; transition: all .12s; }
+    .qb-btn.sel-new      { background: #E8F5EE; border-color: #5DB884; color: #1E6B45; }
+    .qb-btn.sel-cont     { background: #FEF3DC; border-color: #DDA830; color: #7A5000; }
+    .qb-btn.sel-normal   { background: #EBF2FB; border-color: #378ADD; color: #1A4A88; }
+    .qb-btn.sel-urgent   { background: #FEF3DC; border-color: #DDA830; color: #7A5000; }
+    .qb-btn.sel-critical { background: #FDEAEA; border-color: #D96060; color: #8B0000; }
+
+    /* CONT REF */
+    .cont-ref { background: #FFFBF0; border: 0.5px solid #DDA830; border-radius: var(--radius); padding: 7px 10px; margin-bottom: 10px; display: none; }
+    .cont-ref label { font-size: 11px; font-weight: 500; color: #7A5000; display: block; margin-bottom: 4px; }
+    .cont-ref input { font-size: 12px; padding: 5px 8px; border: 0.5px solid #DDA830; border-radius: 6px; width: 100%; font-family: inherit; background: #fff; color: var(--text-primary); }
+
+    /* DATE ROW */
+    .date-quick { display: flex; gap: 5px; align-items: center; margin-bottom: 12px; }
+    .date-quick label { font-size: 11px; font-weight: 500; color: var(--text-secondary); white-space: nowrap; }
+    .date-quick input[type="date"] { flex: 1; font-size: 12px; padding: 6px 8px; border: 0.5px solid var(--border-strong); border-radius: var(--radius); background: var(--surface-1); color: var(--text-primary); font-family: inherit; }
+    .dc { padding: 6px 9px; border-radius: 6px; border: 0.5px solid #90B8E8; background: #EBF2FB; color: #1A4A88; font-size: 10px; font-weight: 500; cursor: pointer; white-space: nowrap; font-family: inherit; }
+
+    /* ITEMS TABLE */
+    .tbl-hdr  { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr) 42px 38px minmax(0,1fr); gap: 4px; padding: 0 2px; margin-bottom: 4px; }
+    .item-row { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr) 42px 38px minmax(0,1fr); gap: 4px; margin-bottom: 5px; align-items: center; }
+    .col-hdr  { font-size: 10px; color: var(--text-muted); font-weight: 500; }
+    .item-row input { font-size: 12px; padding: 7px 7px; border: 0.5px solid var(--border-strong); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); font-family: inherit; width: 100%; }
+    .item-row input:focus { outline: none; border-color: #378ADD; }
+
+    /* NOTES */
+    .notes-row { margin-top: 10px; }
+    .notes-row label { font-size: 11px; font-weight: 500; color: var(--text-secondary); display: block; margin-bottom: 4px; }
+    .notes-row textarea { width: 100%; font-size: 12px; padding: 7px 10px; border: 0.5px solid var(--border-strong); border-radius: var(--radius); font-family: inherit; resize: none; height: 48px; background: var(--surface-1); color: var(--text-primary); }
+    .notes-row textarea:focus { outline: none; border-color: #378ADD; }
+
+    /* BUTTONS */
+    .btn-group { display: flex; gap: 8px; margin-top: 14px; }
+    .wa-btn  { flex: 1; padding: 13px; background: #25D366; color: #fff; border: none; border-radius: var(--radius); font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; }
+    .pdf-btn { flex: 1; padding: 13px; background: var(--navy); color: #fff; border: none; border-radius: var(--radius); font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit; }
+    .reset-btn { width: 100%; padding: 8px; background: none; border: 0.5px solid var(--border-strong); border-radius: var(--radius); font-size: 11px; color: var(--text-secondary); cursor: pointer; margin-top: 6px; font-family: inherit; }
+
+    /* DRAFT BADGE */
+    .draft-badge { display: none; background: #FEF3DC; border: 0.5px solid #DDA830; border-radius: 6px; padding: 5px 10px; font-size: 10px; color: #7A5000; text-align: center; margin-bottom: 10px; }
+    .draft-badge.show { display: block; }
+
+    .err { border-color: #D96060 !important; background: #fdf2f2 !important; }
+
+    /* PDF TEMPLATE */
+    #pdfTemplate { display: none; padding: 20px; font-family: Arial, sans-serif; color: #333; }
+    #pdfTemplate .pdf-hdr { background: #1A2744; color: #fff; padding: 12px 16px; margin-bottom: 14px; border-radius: 4px; }
+    #pdfTemplate .pdf-hdr h1 { font-size: 16px; margin-bottom: 2px; }
+    #pdfTemplate .pdf-hdr p  { font-size: 10px; color: #8899BB; }
+    #pdfTemplate .pdf-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 11px; margin-bottom: 12px; padding: 10px; background: #f8fafc; border-radius: 4px; border: 1px solid #e2e8f0; }
+    #pdfTemplate .pdf-meta div strong { color: #1A2744; }
+    #pdfTemplate .pdf-pri-normal   { color: #1A4A88; font-weight: 600; }
+    #pdfTemplate .pdf-pri-urgent   { color: #7A5000; font-weight: 600; }
+    #pdfTemplate .pdf-pri-critical { color: #8B0000; font-weight: 600; }
+    #pdfTemplate table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    #pdfTemplate th { background: #1A2744; color: #fff; padding: 7px 8px; text-align: left; font-size: 10px; }
+    #pdfTemplate td { border: 1px solid #e2e8f0; padding: 6px 8px; }
+    #pdfTemplate tr:nth-child(even) td { background: #f8fafc; }
+    #pdfTemplate .pdf-notes  { margin-top: 12px; font-size: 11px; padding: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 4px; }
+    #pdfTemplate .pdf-footer { margin-top: 16px; font-size: 9px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 8px; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+
+<!-- PROFILE MODAL -->
+<div class="modal-overlay" id="profileModal">
+  <div class="modal">
+    <h3><i class="ti ti-user-circle"></i> Your Profile</h3>
+    <p>Saved once — auto-fills every request you submit.</p>
+    <div class="m-field">
+      <label>Your name & trade</label>
+      <input id="p_name" placeholder="e.g. Ahmed Hassan / Foreman" />
+    </div>
+    <div class="m-field">
+      <label>Project name</label>
+      <input id="p_project" placeholder="e.g. Qatameya Creeks" />
+    </div>
+    <div class="m-field">
+      <label>WhatsApp number / group (optional)</label>
+      <input id="p_wa" placeholder="e.g. 201001234567 — leave empty to choose manually" type="tel" />
+    </div>
+    <div class="modal-btns">
+      <button class="m-cancel" id="modalCancel" onclick="closeModal()">Cancel</button>
+      <button class="m-save" onclick="saveProfile()">
+        <i class="ti ti-check"></i> Save
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN FORM -->
+<div class="wrap">
+  <div class="hdr">
+    <div class="hdr-icon"><i class="ti ti-clipboard-list"></i></div>
+    <div class="hdr-text">
+      <h2>Purchase Request</h2>
+      <p>KLAD Co. — Design Meets Build</p>
+    </div>
+    <div class="hdr-pr">
+      <span>PR No.</span>
+      <strong id="autoPR">—</strong>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="draft-badge" id="draftBadge">
+      <i class="ti ti-device-floppy"></i> Draft restored
+    </div>
+
+    <!-- Profile Row -->
+    <div class="profile-row">
+      <div class="profile-vals" id="profileVals">
+        <span class="pv-name" id="pvName" style="color:#D96060;font-size:11px">⚠ Tap Edit to set your name & project</span>
+      </div>
+      <button class="profile-edit" onclick="openModal()">
+        <i class="ti ti-edit" style="font-size:11px"></i> Edit
+      </button>
+    </div>
+
+    <!-- Quick Bar: Type + Priority -->
+    <div class="quick-bar">
+      <button class="qb-btn" id="qnew"  onclick="setType('new')">🆕 New</button>
+      <button class="qb-btn" id="qcont" onclick="setType('cont')">🔄 Repeat</button>
+      <span style="width:1px;background:#e2e8f0;margin:0 2px"></span>
+      <button class="qb-btn" id="qnorm" onclick="setPri('normal')">✅ Normal</button>
+      <button class="qb-btn" id="qurg"  onclick="setPri('urgent')">⚠️ Urgent</button>
+      <button class="qb-btn" id="qcrit" onclick="setPri('critical')">🔴 Critical</button>
+    </div>
+
+    <!-- Continuation ref -->
+    <div class="cont-ref" id="contRef">
+      <label>Previous PR number(s)</label>
+      <input id="prevpr" placeholder="e.g. PR-2026-003" oninput="saveDraft()" />
+    </div>
+
+    <!-- Date -->
+    <div class="date-quick">
+      <label>Needed by</label>
+      <input type="date" id="deldate" oninput="saveDraft()" />
+      <button class="dc" onclick="setDate(1)">+1d</button>
+      <button class="dc" onclick="setDate(3)">+3d</button>
+      <button class="dc" onclick="setDate(7)">+7d</button>
+    </div>
+
+    <!-- Items Table -->
+    <div class="tbl-hdr">
+      <span class="col-hdr">Description</span>
+      <span class="col-hdr">Spec / Brand</span>
+      <span class="col-hdr" style="text-align:center">Unit</span>
+      <span class="col-hdr" style="text-align:center">Qty</span>
+      <span class="col-hdr">Comments</span>
+    </div>
+    <div id="itemsWrap"></div>
+
+    <!-- Notes -->
+    <div class="notes-row">
+      <label>Notes (optional)</label>
+      <textarea id="notes" placeholder="Any extra details..." oninput="saveDraft()"></textarea>
+    </div>
+
+    <!-- Buttons -->
+    <div class="btn-group">
+      <button class="wa-btn" onclick="sendWA()">
+        <i class="ti ti-brand-whatsapp"></i> WhatsApp
+      </button>
+      <button class="pdf-btn" onclick="generatePDF()">
+        <i class="ti ti-file-download"></i> PDF
+      </button>
+    </div>
+    <button class="reset-btn" onclick="resetForm()">
+      <i class="ti ti-refresh"></i> New request
+    </button>
+  </div>
+</div>
+
+<!-- PDF Template -->
+<div id="pdfTemplate">
+  <div class="pdf-hdr">
+    <h1>SITE PURCHASE REQUEST — KLAD Co.</h1>
+    <p>Design Meets Build</p>
+  </div>
+  <div class="pdf-meta">
+    <div><strong>Project:</strong> <span id="pdf_proj"></span></div>
+    <div><strong>PR No:</strong> <span id="pdf_prno"></span></div>
+    <div><strong>Requested By:</strong> <span id="pdf_name"></span></div>
+    <div><strong>Required Date:</strong> <span id="pdf_date"></span></div>
+    <div><strong>Request Type:</strong> <span id="pdf_type"></span></div>
+    <div><strong>Priority:</strong> <span id="pdf_pri"></span></div>
+  </div>
+  <table id="pdf_table">
+    <thead>
+      <tr><th>#</th><th>Description</th><th>Spec / Brand</th><th>Unit</th><th>Qty</th><th>Comments</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <div class="pdf-notes"><strong>Notes:</strong> <span id="pdf_notes"></span></div>
+  <div class="pdf-footer">
+    <span>KLAD Co. — Design Meets Build | Confidential</span>
+    <span id="pdf_gendate"></span>
+  </div>
+</div>
+
+<script>
+  var reqType  = '';
+  var priority = '';
+  var DRAFT_KEY   = 'klad_pr_draft';
+  var PROFILE_KEY = 'klad_pr_profile';
+
+  // ── Profile ──────────────────────────────────────────────────────────────────
+  function getProfile() {
+    try { return JSON.parse(localStorage.getItem(PROFILE_KEY)); } catch(e) { return null; }
+  }
+
+  function openModal() {
+    var p = getProfile();
+    if (p) {
+      document.getElementById('p_name').value    = p.name    || '';
+      document.getElementById('p_project').value = p.project || '';
+      document.getElementById('p_wa').value      = p.wa      || '';
+    }
+    document.getElementById('modalCancel').style.display = getProfile() ? 'block' : 'none';
+    document.getElementById('profileModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('profileModal').classList.remove('open');
+  }
+
+  function saveProfile() {
+    var name    = document.getElementById('p_name').value.trim();
+    var project = document.getElementById('p_project').value.trim();
+    var wa      = document.getElementById('p_wa').value.trim();
+    if (!name)    { document.getElementById('p_name').classList.add('err');    return; }
+    if (!project) { document.getElementById('p_project').classList.add('err'); return; }
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: name, project: project, wa: wa }));
+    renderProfile();
+    closeModal();
+  }
+
+  function renderProfile() {
+    var p = getProfile();
+    var el = document.getElementById('profileVals');
+    if (p) {
+      el.innerHTML =
+        '<span class="pv-name"><i class="ti ti-user" style="font-size:11px;margin-right:3px"></i>' + p.name + '</span>' +
+        '<span class="pv-project" style="font-size:11px;color:var(--text-secondary)"><i class="ti ti-building" style="font-size:11px;margin-right:3px"></i>' + p.project + '</span>';
+    } else {
+      el.innerHTML = '<span style="font-size:11px;color:#D96060">⚠ Tap Edit to set your name & project</span>';
+    }
+  }
+
+  // ── Auto PR ──────────────────────────────────────────────────────────────────
+  function genPR() {
+    var now = new Date();
+    var y = now.getFullYear();
+    var m = String(now.getMonth() + 1).padStart(2, '0');
+    var d = String(now.getDate()).padStart(2, '0');
+    var key = 'klad_pr_seq_' + y + m + d;
+    var seq = String(parseInt(localStorage.getItem(key) || '0') + 1).padStart(3, '0');
+    localStorage.setItem(key, seq);
+    return 'PR-' + y + m + d + '-' + seq;
+  }
+
+  // ── Date ─────────────────────────────────────────────────────────────────────
+  function setDate(days) {
+    var d = new Date();
+    d.setDate(d.getDate() + days);
+    document.getElementById('deldate').value = d.toISOString().split('T')[0];
+    saveDraft();
+  }
+
+  // ── Type & Priority ──────────────────────────────────────────────────────────
+  function setType(t) {
+    reqType = t;
+    document.getElementById('qnew').className  = 'qb-btn' + (t === 'new'  ? ' sel-new'  : '');
+    document.getElementById('qcont').className = 'qb-btn' + (t === 'cont' ? ' sel-cont' : '');
+    document.getElementById('contRef').style.display = t === 'cont' ? 'block' : 'none';
+    saveDraft();
+  }
+
+  function setPri(p) {
+    priority = p;
+    document.getElementById('qnorm').className = 'qb-btn' + (p === 'normal'   ? ' sel-normal'   : '');
+    document.getElementById('qurg').className  = 'qb-btn' + (p === 'urgent'   ? ' sel-urgent'   : '');
+    document.getElementById('qcrit').className = 'qb-btn' + (p === 'critical' ? ' sel-critical' : '');
+    saveDraft();
+  }
+
+  // ── Items ────────────────────────────────────────────────────────────────────
+  function buildItems(saved) {
+    var wrap = document.getElementById('itemsWrap');
+    wrap.innerHTML = '';
+    for (var i = 1; i <= 12; i++) {
+      var row = document.createElement('div');
+      row.className = 'item-row';
+      row.innerHTML =
+        '<input id="d'+i+'" placeholder="Item '+i+'" oninput="saveDraft()" />' +
+        '<input id="s'+i+'" placeholder="Brand" oninput="saveDraft()" />' +
+        '<input id="u'+i+'" placeholder="m²" style="text-align:center" oninput="saveDraft()" />' +
+        '<input id="q'+i+'" placeholder="0" style="text-align:center" type="number" min="0" oninput="saveDraft()" />' +
+        '<input id="c'+i+'" placeholder="Comment" oninput="saveDraft()" />';
+      wrap.appendChild(row);
+      if (saved) {
+        sv('d'+i, saved['d'+i]); sv('s'+i, saved['s'+i]);
+        sv('u'+i, saved['u'+i]); sv('q'+i, saved['q'+i]);
+        sv('c'+i, saved['c'+i]);
+      }
+    }
+  }
+
+  function sv(id, v)  { var el = document.getElementById(id); if (el && v) el.value = v; }
+  function val(id)    { var el = document.getElementById(id); return el ? (el.value||'').trim() : ''; }
+
+  function getItems() {
+    var items = [];
+    for (var i = 1; i <= 12; i++) {
+      var d = val('d'+i);
+      if (d) items.push({ num: items.length+1, desc: d, spec: val('s'+i), unit: val('u'+i), qty: val('q'+i), comment: val('c'+i) });
+    }
+    return items;
+  }
+
+  // ── Draft ────────────────────────────────────────────────────────────────────
+  function saveDraft() {
+    try {
+      var data = { deldate: val('deldate'), prevpr: val('prevpr'), notes: val('notes'), reqType: reqType, priority: priority };
+      for (var i = 1; i <= 12; i++) {
+        data['d'+i]=val('d'+i); data['s'+i]=val('s'+i);
+        data['u'+i]=val('u'+i); data['q'+i]=val('q'+i);
+        data['c'+i]=val('c'+i);
+      }
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+    } catch(e) {}
+  }
+
+  function restoreDraft() {
+    try {
+      var d = JSON.parse(localStorage.getItem(DRAFT_KEY));
+      if (!d) return;
+      sv('deldate', d.deldate); sv('prevpr', d.prevpr); sv('notes', d.notes);
+      buildItems(d);
+      if (d.reqType)  setType(d.reqType);
+      if (d.priority) setPri(d.priority);
+      var hasItems = false;
+      for (var i = 1; i <= 12; i++) if (d['d'+i]) { hasItems = true; break; }
+      if (hasItems) {
+        document.getElementById('draftBadge').classList.add('show');
+        setTimeout(function(){ document.getElementById('draftBadge').classList.remove('show'); }, 3500);
+      }
+    } catch(e) {}
+  }
+
+  // ── Validate ─────────────────────────────────────────────────────────────────
+  function validate() {
+    if (!getProfile()) { openModal(); return false; }
+    if (!reqType)  { alert('Please select New or Repeat.');         return false; }
+    if (!priority) { alert('Please select Normal, Urgent, or Critical.'); return false; }
+    return true;
+  }
+
+  // ── WhatsApp ─────────────────────────────────────────────────────────────────
+  function sendWA() {
+    if (!validate()) return;
+    var items = getItems();
+    if (!items.length) { alert('Please add at least one item.'); return; }
+    var p = getProfile();
+    var prno = document.getElementById('autoPR').textContent;
+    var priLabel  = { normal:'Normal ✅', urgent:'Urgent ⚠️', critical:'Critical 🔴' }[priority];
+    var typeLabel = reqType === 'new' ? 'New Request 🆕' : 'Continuation 🔄';
+
+    var itemLines = items.map(function(it) {
+      var line = it.num + '. ' + it.desc;
+      if (it.spec)    line += ' [' + it.spec + ']';
+      if (it.unit)    line += ' | ' + it.unit;
+      if (it.qty)     line += ' × ' + it.qty;
+      if (it.comment) line += '\n   💬 ' + it.comment;
+      return line;
+    });
+
+    var msg =
+      '🏗 *SITE PURCHASE REQUEST*\n━━━━━━━━━━━━━━━━━━\n' +
+      '*Project:* '      + p.project + '\n' +
+      '*PR No.:* '       + prno + '\n' +
+      '*Requested by:* ' + p.name + '\n' +
+      '*Required by:* '  + (val('deldate') || 'Not specified') + '\n' +
+      '*Type:* '         + typeLabel + '\n' +
+      (reqType==='cont' && val('prevpr') ? '*Prev. PR:* ' + val('prevpr') + '\n' : '') +
+      '*Priority:* '     + priLabel + '\n' +
+      '━━━━━━━━━━━━━━━━━━\n*REQUESTED ITEMS:*\n' +
+      itemLines.join('\n') + '\n━━━━━━━━━━━━━━━━━━\n' +
+      (val('notes') ? '*Notes:* ' + val('notes') + '\n' : '') +
+      '_Sent via KLAD PR Form_';
+
+    var wa  = (p.wa || '').replace(/\D/g, '');
+    var url = wa
+      ? 'https://api.whatsapp.com/send?phone=' + wa + '&text=' + encodeURIComponent(msg)
+      : 'https://api.whatsapp.com/send?text='  + encodeURIComponent(msg);
+    window.location.href = url;
+  }
+
+  // ── PDF ───────────────────────────────────────────────────────────────────────
+  function generatePDF() {
+    if (!validate()) return;
+    var items = getItems();
+    if (!items.length) { alert('Please add at least one item.'); return; }
+    var p    = getProfile();
+    var prno = document.getElementById('autoPR').textContent;
+
+    document.getElementById('pdf_proj').textContent  = p.project;
+    document.getElementById('pdf_prno').textContent  = prno;
+    document.getElementById('pdf_name').textContent  = p.name;
+    document.getElementById('pdf_date').textContent  = val('deldate') || 'N/A';
+    document.getElementById('pdf_type').textContent  = reqType === 'new' ? 'New Request' : 'Continuation / Repeat';
+    document.getElementById('pdf_notes').textContent = val('notes') || 'None';
+    document.getElementById('pdf_gendate').textContent = 'Generated: ' + new Date().toLocaleDateString('en-GB');
+
+    var priEl = document.getElementById('pdf_pri');
+    priEl.textContent = priority.charAt(0).toUpperCase() + priority.slice(1);
+    priEl.className   = 'pdf-pri-' + priority;
+
+    var tbody = document.querySelector('#pdf_table tbody');
+    tbody.innerHTML = '';
+    items.forEach(function(it) {
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>'+it.num+'</td><td>'+it.desc+'</td><td>'+(it.spec||'—')+'</td><td>'+(it.unit||'—')+'</td><td>'+(it.qty||'—')+'</td><td>'+(it.comment||'—')+'</td>';
+      tbody.appendChild(tr);
+    });
+
+    var el = document.getElementById('pdfTemplate');
+    el.style.display = 'block';
+    html2pdf().set({
+      margin: 10, filename: prno + '.pdf',
+      image: { type:'jpeg', quality:0.98 },
+      html2canvas: { scale:2 },
+      jsPDF: { unit:'mm', format:'a4', orientation:'portrait' }
+    }).from(el).save().then(function(){ el.style.display='none'; });
+  }
+
+  // ── Reset ─────────────────────────────────────────────────────────────────────
+  function resetForm() {
+    if (!confirm('Start a new request? Current items will be cleared.')) return;
+    localStorage.removeItem(DRAFT_KEY);
+    document.getElementById('deldate').value = '';
+    document.getElementById('prevpr') && (document.getElementById('prevpr').value = '');
+    document.getElementById('notes').value  = '';
+    reqType=''; priority='';
+    ['qnew','qcont','qnorm','qurg','qcrit'].forEach(function(id){
+      document.getElementById(id).className = 'qb-btn';
+    });
+    document.getElementById('contRef').style.display = 'none';
+    buildItems();
+    var pr = genPR();
+    document.getElementById('autoPR').textContent = pr;
+  }
+
+  // ── Init ─────────────────────────────────────────────────────────────────────
+  renderProfile();
+  buildItems();
+  restoreDraft();
+  document.getElementById('autoPR').textContent = genPR();
+
+  if (!getProfile()) {
+    document.getElementById('modalCancel').style.display = 'none';
+    openModal();
+  }
+
+  ['p_name','p_project'].forEach(function(id){
+    document.getElementById(id).addEventListener('input', function(){
+      this.classList.remove('err');
+    });
+  });
+</script>
+</body>
+</html>
